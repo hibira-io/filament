@@ -18,6 +18,7 @@ use Hibira\Filament\Http\SecretaryController;
 use Hibira\Filament\Pages\Chat as ChatPage;
 use Hibira\Filament\Pages\WaitingRooms as WaitingRoomsPage;
 use Hibira\Filament\Widgets\HibiraChannelsWidget;
+use Hibira\Filament\Widgets\OnlineUsersWidget;
 use Hibira\Laravel\Hibira;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +46,14 @@ class HibiraPlugin implements Plugin
     protected bool $hasPresence = false;
 
     protected string $presenceHook = PanelsRenderHook::PAGE_HEADER_ACTIONS_BEFORE;
+
+    protected bool $hasOnlineUsers = false;
+
+    protected string $onlineUsersHook = PanelsRenderHook::USER_MENU_BEFORE;
+
+    protected bool $hasOnlineUsersWidget = true;
+
+    protected ?string $lastSeenColumn = null;
 
     protected bool $hasLiveTables = false;
 
@@ -149,6 +158,40 @@ class HibiraPlugin implements Plugin
         }
 
         return $this;
+    }
+
+    /**
+     * Shows who has the panel open right now: a count next to the user menu
+     * that lists each person and the page they are on, a dashboard widget,
+     * and OnlineColumn and OnlineFilter for user tables. Pass a timestamp
+     * column of the user model as $lastSeen to store when each user left,
+     * from Hibira's member_removed webhook.
+     */
+    public function onlineUsers(
+        bool $condition = true,
+        ?string $renderHook = null,
+        bool $widget = true,
+        ?string $lastSeen = null,
+    ): static {
+        $this->hasOnlineUsers = $condition;
+        $this->hasOnlineUsersWidget = $widget;
+        $this->lastSeenColumn = $lastSeen;
+
+        if ($renderHook !== null) {
+            $this->onlineUsersHook = $renderHook;
+        }
+
+        return $this;
+    }
+
+    public function hasOnlineUsers(): bool
+    {
+        return $this->hasOnlineUsers;
+    }
+
+    public function getLastSeenColumn(): ?string
+    {
+        return $this->lastSeenColumn;
     }
 
     /**
@@ -364,6 +407,10 @@ class HibiraPlugin implements Plugin
             $panel->widgets([HibiraChannelsWidget::class]);
         }
 
+        if ($this->hasOnlineUsers && $this->hasOnlineUsersWidget) {
+            $panel->widgets([OnlineUsersWidget::class]);
+        }
+
         if ($this->hasChat) {
             $panel->pages([ChatPage::class]);
             $panel->authenticatedRoutes(function () {
@@ -410,6 +457,10 @@ class HibiraPlugin implements Plugin
 
             if ($this->hasImportProgress) {
                 app(JobProgress::class)->watch($panel->getId());
+            }
+
+            if ($this->hasOnlineUsers && $this->lastSeenColumn !== null) {
+                OnlineUsers::recordLastSeen($panel->getId(), static::userModel($panel), $this->lastSeenColumn);
             }
         });
     }
@@ -460,6 +511,18 @@ class HibiraPlugin implements Plugin
                             $panel->getId(),
                             request()->getBaseUrl().request()->getPathInfo(),
                         )),
+                    ])->render()
+                    : '',
+            );
+        }
+
+        if ($this->hasOnlineUsers) {
+            FilamentView::registerRenderHook(
+                $this->onlineUsersHook,
+                fn (): string => Filament::auth()->check()
+                    ? view('hibira-filament::online-users', [
+                        'channel' => Presence::onlineChannel($panel->getId()),
+                        'me' => (string) Filament::auth()->id(),
                     ])->render()
                     : '',
             );

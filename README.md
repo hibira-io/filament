@@ -7,6 +7,18 @@
 Live notifications for [Filament](https://filamentphp.com) panels, on
 [Hibira](https://hibira.io).
 
+Most presence and lock plugins for Filament poll the server every few
+seconds and keep their state in a database table. This one uses WebSockets
+instead: a change reaches everyone at once, nothing polls, and a closed tab
+drops out of "who's here" straight away instead of after a timeout. Hibira's
+free plan covers 100 connections, enough for most admin teams.
+
+| Who's online, and where | Edit locks |
+| --- | --- |
+| ![Who's online: four people, the page each is on, one away](art/online-users.png) | ![Banner: Support assistant, an AI agent, is editing this record](art/agent-lock.png) |
+| **Live records** | **Waiting rooms** |
+| ![Ken saved the post while Mei was editing it, and Load changes brings in his fields](art/live-record.png) | ![Waiting rooms page](art/waiting-rooms.png) |
+
 Filament can already talk to any Pusher-compatible WebSocket service, once
 you publish `config/filament.php`, uncomment its Echo block and fill in the
 host, port and key. This plugin does that for you from the same `HIBIRA_*`
@@ -20,6 +32,10 @@ settings the rest of your app uses, and adds:
   channels and the members in them.
 - **Who's here.** Avatars in the page header show who else has the same page
   open.
+- **Who's online.** A count next to the user menu shows who has the panel
+  open right now and which page each person is on, plus a dashboard widget,
+  a live online dot for user tables and an "Online now" filter. No polling
+  and no `last_seen` writes on every request.
 - **Edit locks.** One person edits a record at a time. Others see who holds
   it, can ask for it, and get it as soon as the holder hands it over or
   leaves, with no heartbeat polling and no lock table.
@@ -56,7 +72,8 @@ php artisan hibira:filament
   if your app doesn't have them yet
 - creates the notifications table migration and offers to run it
 - adds the plugin to each panel provider in `app/Providers/Filament`, with
-  live notifications, who's here, live tables and live records on
+  live notifications, who's here, who's online, live tables and live records
+  on
 - checks the connection, the broadcasting route, each panel's guard and
   user model, and reminds you to add your site to **Allowed origins**
 
@@ -98,6 +115,7 @@ public function panel(Panel $panel): Panel
             HibiraPlugin::make()
                 ->databaseNotifications()
                 ->presence()
+                ->onlineUsers()
                 ->liveTables()
                 ->liveRecords()
         );
@@ -226,6 +244,68 @@ use the panel (the same `canAccessPanel()` check Filament makes). Echo joins
 them through `/broadcasting/auth`, so the broadcasting routes need to be on,
 as for [live notifications](#live-database-notifications). Move the avatars
 with `->presence(renderHook: PanelsRenderHook::TOPBAR_END)`.
+
+## Who's online
+
+`->onlineUsers()` shows who has the panel open right now, across every page.
+
+```php
+HibiraPlugin::make()->onlineUsers()
+```
+
+It adds:
+
+- **A count next to the user menu.** Click it to see each person, the page
+  they are on and whether they have switched to another tab (amber). Click a
+  person to open the same page.
+- **A dashboard widget**, `OnlineUsersWidget`, with the same list. Leave it
+  off with `->onlineUsers(widget: false)` and register the class yourself.
+- **A table column and filter** for your users resource:
+
+```php
+use Hibira\Filament\Tables\OnlineColumn;
+use Hibira\Filament\Tables\OnlineFilter;
+
+$table
+    ->columns([
+        OnlineColumn::make('online'),
+        // ...
+    ])
+    ->filters([
+        OnlineFilter::make(),
+    ]);
+```
+
+![Users table with live online dots and a "Last seen 18 minutes ago" tooltip](art/online-column.png)
+
+The dot turns green the moment someone opens the panel and grey when their
+last tab closes. The filter asks Hibira who is online when the table loads.
+
+Everyone signed in joins one presence channel for the panel, with the same
+`canAccessPanel()` check as [who's here](#whos-here). Someone with five tabs
+open counts once. The page each person is on is shared with client events,
+so turn on **Client events** on your app page at
+[hibira.io/portal](https://hibira.io/portal); without them the list still
+shows who is online, just not where.
+
+### Last seen
+
+To store when each user last had the panel open, add a nullable timestamp
+column to the users table and name it:
+
+```php
+HibiraPlugin::make()->onlineUsers(lastSeen: 'last_seen_at')
+```
+
+Hibira sends a `member_removed` webhook when a user's last tab closes, and the
+plugin writes the time to that column. Turn on the webhook route
+(`HIBIRA_WEBHOOK_PATH=hibira/webhook`, see
+[hibira-io/laravel](https://github.com/hibira-io/laravel#webhooks)) and add
+the URL under Webhooks on your app page. `OnlineColumn` then shows "Last seen
+5 minutes ago" for people who are offline. Nothing is written while people
+use the panel.
+
+Move the count with `->onlineUsers(renderHook: PanelsRenderHook::TOPBAR_END)`.
 
 ## Edit locks
 
@@ -576,7 +656,8 @@ Filament 3/4/5 插件，把面板的 Laravel Echo 接到 Hibira。`composer requ
 後執行 `php artisan hibira:filament`，一條命令就會寫好 `.env` 設定、開啟廣播授權路由、建立通知資料表，
 並把插件加進 Panel，最後檢查連線與設定。功能：所有資料庫通知一存入就即時更新鈴鐺（不必加
 `isEventDispatched`）、連線指示燈、誰在線、編輯鎖、AI 代理、即時表格（含關聯表與表格小工具）、
-即時記錄（查看頁自動更新，編輯頁提示誰改了並可載入對方的修改）、匯入匯出進度與團隊聊天。
+全站在線名單（`->onlineUsers()`：右上角顯示幾人在線與各自所在頁面，另有儀表板小工具、使用者表格的即時在線欄位與「現在在線上」篩選，
+可用 `member_removed` webhook 記錄最後上線時間）、即時記錄（查看頁自動更新，編輯頁提示誰改了並可載入對方的修改）、匯入匯出進度與團隊聊天。
 `->waitingRooms()` 加上「等候室」頁面：即時看排隊人數與放行進度，可暫停、開放、立即放行、對排隊的人發布公告，
 售完時關閉等候室（需要 hibira-io/laravel 0.4 以上）。
 `->secretary()` 加上 Hibira Secretary 助理：替登入的使用者操作面板，在使用者自己的瀏覽器裡、以使用者的權限執行，

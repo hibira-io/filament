@@ -91,6 +91,7 @@ PHP);
                 HibiraPlugin::make()
                     ->databaseNotifications()
                     ->presence()
+                    ->onlineUsers()
                     ->liveTables()
                     ->liveRecords()
             )
