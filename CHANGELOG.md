@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - `->onlineUsers()` shows who has the panel open right now: a count next to
   the user menu listing each person and the page they are on, an
