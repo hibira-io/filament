@@ -11,6 +11,7 @@ use Hibira\Filament\Widgets\OnlineUsersWidget;
 use Hibira\Laravel\Events\WebhookReceived;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Broadcast;
+use Livewire\Livewire;
 use Mockery;
 use Pusher\Pusher;
 
@@ -51,6 +52,13 @@ class OnlineUsersTest extends TestCase
     public function test_the_widget_is_on_the_dashboard()
     {
         $this->assertContains(OnlineUsersWidget::class, Filament::getPanel('admin')->getWidgets());
+
+        $this->actingAs($this->ada);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        Livewire::test(OnlineUsersWidget::class)
+            ->assertSee('data-hibira-online-widget', false)
+            ->assertSee("'hibira.admin.online'", false);
     }
 
     public function test_panel_users_may_join_the_online_channel()

@@ -19,7 +19,6 @@ class OnlineColumn extends ViewColumn
 
         $this->view('hibira-filament::online-column');
         $this->label(__('hibira-filament::online.column'));
-        $this->alignCenter();
     }
 
     public function getUserId(): string

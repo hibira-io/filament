@@ -24,7 +24,10 @@
         aria-label="{{ __('hibira-filament::online.title') }}"
         style="display: inline-flex; align-items: center; gap: 0.375rem; height: 2.25rem; padding: 0 0.625rem; border-radius: 0.5rem; color: inherit; font-size: 0.875rem; font-weight: 500"
     >
-        <span style="width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2)"></span>
+        <span style="position: relative; display: inline-flex">
+            <x-filament::icon icon="heroicon-o-users" style="width: 1.375rem; height: 1.375rem; opacity: 0.8" />
+            <span style="position: absolute; bottom: -1px; inset-inline-end: -2px; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: #22c55e; box-shadow: 0 0 0 2px var(--hibira-online-ring, #fff)"></span>
+        </span>
         <span x-text="$store.hibiraOnline?.members.length || 1"></span>
     </button>
 
@@ -48,7 +51,7 @@
                 <span style="position: relative; flex: none">
                     <img x-bind:src="member.avatar" x-bind:alt="member.name" style="width: 2rem; height: 2rem; border-radius: 9999px; object-fit: cover" />
                     <span
-                        x-bind:style="'position: absolute; bottom: -1px; inset-inline-end: -1px; width: 0.625rem; height: 0.625rem; border-radius: 9999px; box-shadow: 0 0 0 2px var(--color-white, #fff); background: ' + ($store.hibiraOnline.page(member.id)?.away ? '#f59e0b' : '#22c55e')"
+                        x-bind:style="'position: absolute; bottom: -1px; inset-inline-end: -1px; width: 0.625rem; height: 0.625rem; border-radius: 9999px; box-shadow: 0 0 0 2px var(--hibira-online-ring, #fff); background: ' + ($store.hibiraOnline.page(member.id)?.away ? '#f59e0b' : '#22c55e')"
                     ></span>
                 </span>
                 <span style="min-width: 0">

@@ -7,6 +7,18 @@
 Live notifications for [Filament](https://filamentphp.com) panels, on
 [Hibira](https://hibira.io).
 
+Most presence and lock plugins for Filament poll the server every few
+seconds and keep their state in a database table. This one uses WebSockets
+instead: a change reaches everyone at once, nothing polls, and a closed tab
+drops out of "who's here" straight away instead of after a timeout. Hibira's
+free plan covers 100 connections, enough for most admin teams.
+
+| Who's online, and where | Edit locks |
+| --- | --- |
+| ![Who's online: four people, the page each is on, one away](art/online-users.png) | ![Banner: Support assistant, an AI agent, is editing this record](art/agent-lock.png) |
+| **Live records** | **Waiting rooms** |
+| ![Ken saved the post while Mei was editing it, and Load changes brings in his fields](art/live-record.png) | ![Waiting rooms page](art/waiting-rooms.png) |
+
 Filament can already talk to any Pusher-compatible WebSocket service, once
 you publish `config/filament.php`, uncomment its Echo block and fill in the
 host, port and key. This plugin does that for you from the same `HIBIRA_*`
@@ -263,6 +275,8 @@ $table
         OnlineFilter::make(),
     ]);
 ```
+
+![Users table with live online dots and a "Last seen 18 minutes ago" tooltip](art/online-column.png)
 
 The dot turns green the moment someone opens the panel and grey when their
 last tab closes. The filter asks Hibira who is online when the table loads.

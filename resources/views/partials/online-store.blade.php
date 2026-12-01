@@ -1,5 +1,9 @@
 {{-- Starts the panel's online channel once per window and keeps
      $store.hibiraOnline up to date: members, and the page each is on. --}}
+<style>
+    :root { --hibira-online-ring: #fff }
+    .dark { --hibira-online-ring: #18181b }
+</style>
 <script>
     (() => {
         const start = () => {
@@ -25,9 +29,14 @@
             let channel = null
             // Client events must be on for the app; without them, everyone
             // still shows as online, just without their page.
+            // "Users - Acme" reads as "Users" in a list of the same panel.
+            const title = () => {
+                const parts = document.title.split(' - ')
+                return parts.length > 1 ? parts.slice(0, -1).join(' - ') : document.title
+            }
             const tell = () => channel?.whisper('hibira-page', {
                 id: store.me,
-                title: document.title,
+                title: title(),
                 url: window.location.pathname + window.location.search,
                 away: document.hidden,
             })

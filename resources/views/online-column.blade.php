@@ -4,6 +4,7 @@
     $offline = \Illuminate\Support\Js::from($lastSeen ?? __('hibira-filament::online.offline'));
 @endphp
 
+<div style="display: flex; padding: 0.25rem 0.75rem">
 <span
     x-data="{ id: @js($getUserId()) }"
     x-bind:aria-label="$store.hibiraOnline?.has(id) ? {{ $online }} : {{ $offline }}"
@@ -12,3 +13,4 @@
     data-hibira-online-dot
     role="img"
 ></span>
+</div>
