@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `->onlineUsers()` shows who has the panel open right now: a count next to
+  the user menu listing each person and the page they are on, an
+  `OnlineUsersWidget` for the dashboard, and `OnlineColumn` and
+  `OnlineFilter` for user tables. Pass `lastSeen: 'last_seen_at'` to store
+  when each user left, from Hibira's `member_removed` webhook.
+- Presence channels register again in each new app instance (they were
+  skipped after the first one, which only showed up in tests).
+
 ## 0.6.0
 
 - `->secretary()` adds Hibira Secretary, an assistant that works the panel

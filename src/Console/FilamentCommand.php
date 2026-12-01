@@ -217,6 +217,7 @@ PHP);
                 "{$indent}    HibiraPlugin::make()",
                 "{$indent}        ->databaseNotifications()",
                 "{$indent}        ->presence()",
+                "{$indent}        ->onlineUsers()",
                 "{$indent}        ->liveTables()",
                 "{$indent}        ->liveRecords()",
                 "{$indent})",

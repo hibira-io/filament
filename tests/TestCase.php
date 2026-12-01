@@ -62,6 +62,7 @@ abstract class TestCase extends Orchestra
             $table->string('email');
             $table->string('password');
             $table->rememberToken();
+            $table->timestamp('last_seen_at')->nullable();
             $table->timestamps();
         });
 

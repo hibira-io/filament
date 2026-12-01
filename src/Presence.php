@@ -20,17 +20,17 @@ use Throwable;
  */
 class Presence
 {
-    /** @var array<string, true> */
-    protected static array $registered = [];
-
     /** Registers the panel's presence channels once per panel. */
     public static function registerChannels(string $panelId, ?string $guard): void
     {
-        if (isset(static::$registered[$panelId])) {
+        // Once per panel and app, so a fresh app (as in tests) registers again.
+        $key = 'hibira-filament.channels.'.$panelId;
+
+        if (app()->bound($key)) {
             return;
         }
 
-        static::$registered[$panelId] = true;
+        app()->instance($key, true);
 
         $authorize = function ($user, string $panel) {
             return static::member($panel, $user);
@@ -38,6 +38,7 @@ class Presence
 
         $options = $guard ? ['guards' => [$guard]] : [];
 
+        Broadcast::channel('hibira.{panel}.online', $authorize, $options);
         Broadcast::channel('hibira.{panel}.page.{room}', $authorize, $options);
         Broadcast::channel('hibira.{panel}.lock.{room}', $authorize, $options);
         Broadcast::channel('hibira.{panel}.table.{model}', $authorize, $options);
@@ -93,6 +94,31 @@ class Presence
         }
 
         return "hibira.{$panelId}.page.".base_convert((string) $hash, 10, 36);
+    }
+
+    /** Laravel channel name (without the presence- prefix) everyone signed in to the panel joins. */
+    public static function onlineChannel(string $panelId): string
+    {
+        return "hibira.{$panelId}.online";
+    }
+
+    /**
+     * IDs of the panel's users who have it open right now, read from Hibira
+     * and kept for a few seconds. Empty if Hibira can't be reached.
+     *
+     * @return list<string>
+     */
+    public static function onlineUserIds(string $panelId): array
+    {
+        $channel = static::onlineChannel($panelId);
+
+        try {
+            return Cache::remember('hibira-filament:online:'.$channel, 5, fn (): array => static::usersIn($channel));
+        } catch (Throwable $e) {
+            Log::warning('Hibira online users: '.$e->getMessage());
+
+            return [];
+        }
     }
 
     /** Laravel channel name (without the presence- prefix) of a record lock. */
