@@ -136,6 +136,8 @@ loads without Echo and database notifications keep polling.
 turns off its polling. Every database notification then shows up straight
 away, however it is sent, with no change to your code:
 
+![The notification bell opens with a refund notice that arrived seconds ago, without polling](art/database-notifications.png)
+
 ```php
 use Filament\Notifications\Notification;
 
@@ -204,6 +206,8 @@ A small dot next to the user menu shows the connection: green when
 connected, amber while connecting, red when the service can't be reached and
 grey when disconnected. Hovering shows the state in words.
 
+![Green dot next to the user menu with the tooltip Connected to Hibira](art/connection-light.png)
+
 Move it or turn it off:
 
 ```php
@@ -216,6 +220,8 @@ HibiraPlugin::make()->connectionStatus(false)
 ## Live channels widget
 
 `->channelsWidget()` adds `HibiraChannelsWidget` to the dashboard. It shows:
+
+![Dashboard widget: 13 live channels, 3 presence channels, 8 presence members](art/channels-widget.png)
 
 - **Live channels**: channels with at least one subscriber
 - **Presence channels**: channels that track who is online
@@ -239,6 +245,8 @@ $panel->widgets([HibiraChannelsWidget::class]);
 `->presence()` shows the avatars of everyone else on the same page, next to
 the page's header actions. Each page path is its own room, so people on the
 posts list don't show up on a post's edit page.
+
+![Avatars of Leo, Sara and Ken next to the Orders page header, with Leo's name on hover](art/whos-here.png)
 
 ```php
 HibiraPlugin::make()->presence()
@@ -471,6 +479,8 @@ panel, in a queued job, an API controller or a console command. That covers
 resource list pages, relation managers (a post's comments, an order's
 items) and table widgets.
 
+![A new order, #4801 from Lucia Romero, at the top of the Orders table without a reload](art/live-tables.png)
+
 ```php
 HibiraPlugin::make()->liveTables()
 ```
@@ -587,6 +597,8 @@ finished. `->importProgress()` also shows how far along they are: a small
 card in the corner fills up as each chunk of rows is processed, and goes
 away a few seconds after the last one.
 
+![Card in the corner while exporting orders: 500 of 1,201 rows, 42%](art/import-progress.png)
+
 ```php
 HibiraPlugin::make()->importProgress()
 ```
@@ -601,6 +613,8 @@ import.
 `->chat()` adds a **Chat** page and a chat button with the unread count to
 the top bar. Panel users can message each other one to one or start a group,
 see who is online, and scroll back through earlier messages.
+
+![Chat page: Leo tells Mia the refund is approved and Mia replies; Sara's chat has one unread message](art/team-chat.png)
 
 ```php
 HibiraPlugin::make()->chat()
