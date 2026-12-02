@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.10.0
+
+- `->liveCalendar()` makes saade/filament-fullcalendar and guava/calendar
+  widgets multiplayer: an event someone is dragging shows who has it and
+  can't be picked up by anyone else, a moved or resized event says who
+  changed it, and calendars reload when their events are saved anywhere.
+- `->liveComments()` makes commentions and parallax/filament-comments
+  threads live: new comments, edits, deletions and reactions appear at once,
+  and the thread shows who is typing.
+- `->liveJobs()` keeps croustibat/filament-jobs-monitor's tables up to date
+  while jobs run and turns their polling off. Failed jobs raise a
+  notification on job tables, and `notify:` sends a database notification
+  to the people who should know, once per job class every ten minutes.
+- `->impersonationApprovals()` asks for an approver's OK in Hibira Approvals
+  before anyone impersonates a user with stechstudio/filament-impersonate,
+  and tells the impersonated user afterwards.
+
 ## 0.9.0
 
 - `->liveKanban()` makes Kanban boards multiplayer, with no changes to the

@@ -1,6 +1,6 @@
 {
     "name": "hibira-io/filament",
-    "description": "Realtime Filament panels on Hibira: live notifications, who's here, edit locks, live tables and records, import progress and team chat",
+    "description": "Realtime Filament panels on Hibira: live notifications, who's here, edit locks, live tables, Kanban boards, calendars, comments and job monitor, import progress, team chat and impersonation approvals",
     "keywords": [
         "filament",
         "filamentphp",
@@ -9,6 +9,9 @@
         "websockets",
         "realtime",
         "notifications",
+        "calendar",
+        "comments",
+        "impersonate",
         "echo",
         "hibira"
     ],
@@ -53,7 +56,7 @@
             ]
         },
         "branch-alias": {
-            "dev-main": "0.9.x-dev"
+            "dev-main": "0.10.x-dev"
         }
     },
     "scripts": {

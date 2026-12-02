@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'heading' => '申请以 :name 的身份登录',
+    'description' => '以他人身份登录需要审批。请填写原因，我们会通知审批人。',
+    'reason' => '原因',
+    'reason_placeholder' => '例如：客户反馈结账出错，请我们帮忙查看。',
+    'submit' => '提交申请',
+    'title' => ':name 想以 :target 的身份登录',
+    'details_reason' => '原因：:reason',
+    'details_who' => '申请人 :name（:email），对象 :target（:target_email）。',
+    'details_panel' => '后台：:url',
+    'allow' => '允许',
+    'deny' => '拒绝',
+    'asked' => '已提交审批申请',
+    'asked_body' => '已通知审批人。结果会显示在这里，批准后再点一次“模拟登录”即可。',
+    'asked_body_link' => '请把申请链接发给审批人。结果会显示在这里，批准后再点一次“模拟登录”即可。',
+    'open' => '查看申请',
+    'waiting' => '仍在等待审批',
+    'approved' => ':name 已批准，再点一次“模拟登录”即可继续。',
+    'rejected' => ':name 拒绝了申请',
+    'unavailable' => '暂时无法连接 Hibira Approvals，请稍后再试。',
+    'entered' => ':name 登录了你的账号',
+    'entered_body' => '由 :name 批准。',
+];

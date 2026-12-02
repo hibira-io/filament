@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Schema;
 use Mockery;
 use Orchestra\Testbench\TestCase as Orchestra;
 
+require_once __DIR__.'/Fixtures/live-stubs.php';
+
 abstract class TestCase extends Orchestra
 {
     protected function getPackageProviders($app)
@@ -36,6 +38,7 @@ abstract class TestCase extends Orchestra
         return array_merge(array_values($providers), [
             HibiraFilamentServiceProvider::class,
             AdminPanelProvider::class,
+            Fixtures\OpsPanelProvider::class,
         ]);
     }
 
@@ -102,6 +105,27 @@ abstract class TestCase extends Orchestra
             $table->unsignedInteger('total_rows');
             $table->unsignedInteger('successful_rows')->default(0);
             $table->foreignId('user_id');
+            $table->timestamps();
+        });
+
+        Schema::create('commentions', function (Blueprint $table) {
+            $table->id();
+            $table->string('commentable_type');
+            $table->unsignedBigInteger('commentable_id');
+            $table->text('body');
+            $table->timestamps();
+        });
+
+        Schema::create('commentions_reactions', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('comment_id');
+            $table->string('reaction');
+            $table->timestamps();
+        });
+
+        Schema::create('queue_monitors', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
             $table->timestamps();
         });
 

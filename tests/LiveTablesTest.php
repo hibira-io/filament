@@ -63,7 +63,8 @@ class LiveTablesTest extends TestCase
 
     public function test_resource_models_are_watched()
     {
-        $this->assertSame([Post::class, Comment::class], app(LiveTables::class)->models());
+        // The ops panel's job monitor is watched too.
+        $this->assertSame([Post::class, Comment::class, \Croustibat\FilamentJobsMonitor\Models\QueueMonitor::class], app(LiveTables::class)->models());
     }
 
     public function test_a_burst_of_changes_is_one_message()
