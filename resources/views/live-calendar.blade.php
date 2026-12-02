@@ -189,7 +189,7 @@
                 box.setAttribute('data-hibira-calendar-mark', '')
                 box.style.cssText = 'position: fixed; border-radius: 0.375rem'
                 const tag = document.createElement('div')
-                tag.style.cssText = 'position: absolute; top: -1.1rem; inset-inline-start: 0; display: flex; align-items: center; gap: 0.25rem; padding: 0.0625rem 0.4rem 0.0625rem 0.0625rem; border-radius: 9999px; color: #fff; font-size: 0.7rem; line-height: 1rem; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25)'
+                tag.style.cssText = 'position: absolute; top: -1.1rem; inset-inline-start: 0; width: max-content; display: flex; align-items: center; gap: 0.25rem; padding: 0.0625rem 0.4rem 0.0625rem 0.0625rem; border-radius: 9999px; color: #fff; font-size: 0.7rem; line-height: 1rem; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25)'
                 const img = document.createElement('img')
                 img.style.cssText = 'width: 1rem; height: 1rem; border-radius: 9999px; object-fit: cover; background: #fff'
                 img.alt = ''

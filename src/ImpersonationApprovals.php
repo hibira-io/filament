@@ -6,7 +6,6 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Textarea;
-use Filament\Notifications\Actions\Action as NotificationAction;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
@@ -276,11 +275,7 @@ class ImpersonationApprovals
             ->body(__($approvers ? 'hibira-filament::impersonate.asked_body' : 'hibira-filament::impersonate.asked_body_link'))
             ->info()
             ->icon('heroicon-o-shield-check')
-            ->actions(filled($approval['url'] ?? null) ? [
-                NotificationAction::make('open')
-                    ->label(__('hibira-filament::impersonate.open'))
-                    ->url($approval['url'], shouldOpenInNewTab: true),
-            ] : [])
+            ->actions(static::openActions($approval['url'] ?? null))
             ->persistent()
             ->send();
     }
@@ -290,11 +285,7 @@ class ImpersonationApprovals
         Notification::make()
             ->title(__('hibira-filament::impersonate.waiting'))
             ->warning()
-            ->actions(filled($url) ? [
-                NotificationAction::make('open')
-                    ->label(__('hibira-filament::impersonate.open'))
-                    ->url($url, shouldOpenInNewTab: true),
-            ] : [])
+            ->actions(static::openActions($url))
             ->send();
     }
 
@@ -333,6 +324,29 @@ class ImpersonationApprovals
         } catch (Throwable $e) {
             Log::warning('Hibira impersonation approvals: '.$e->getMessage());
         }
+    }
+
+    /**
+     * A button that opens the request on Hibira. Notification actions are
+     * Filament\\Actions\\Action since Filament 4, and their own class before.
+     *
+     * @return list<object>
+     */
+    protected static function openActions(?string $url): array
+    {
+        if (blank($url)) {
+            return [];
+        }
+
+        $class = class_exists('Filament\\Notifications\\Actions\\Action')
+            ? 'Filament\\Notifications\\Actions\\Action'
+            : Action::class;
+
+        return [
+            $class::make('open')
+                ->label(__('hibira-filament::impersonate.open'))
+                ->url($url, shouldOpenInNewTab: true),
+        ];
     }
 
     /** @param  array<string, mixed>  $approval */

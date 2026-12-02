@@ -3,6 +3,7 @@
 namespace Hibira\Filament\Tests;
 
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Hibira\Filament\ImpersonationApprovals;
 use Hibira\Filament\Tests\Fixtures\User;
 use Illuminate\Http\Client\Request;
@@ -40,6 +41,7 @@ class ImpersonationApprovalsTest extends TestCase
         $this->assertSame('ask', $this->approvals()->status($this->ada, $this->bo));
         $this->assertFalse($this->approvals()->allows($this->bo, 'Checkout is broken for them'));
         $this->assertSame('wait', $this->approvals()->status($this->ada, $this->bo));
+        Notification::assertNotified(__('hibira-filament::impersonate.asked'));
 
         Http::assertSent(function (Request $request) {
             $body = json_decode($request->body(), true);

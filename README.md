@@ -605,6 +605,9 @@ leaves the refreshing to asign and adds the dragging and "moved by" hints.
 
 ## Live calendars
 
+| ![Mei sees a ring and a tag on the event Ken is dragging: Ken Ito is moving this](art/live-calendar-dragging.png) | ![After Ken drops it, Mei's calendar shows the event at its new time and a toast: Ken Ito moved Design review](art/live-calendar-moved.png) |
+|---|---|
+
 `->liveCalendar()` makes the calendars in your panel multiplayer. It works
 with the calendar widgets of these plugins as they are:
 
@@ -644,6 +647,8 @@ calendar can join with the same method, and a
 
 ## Live comments
 
+![Above the comment box: Ken Ito is typing](art/live-comments-typing.png)
+
 `->liveComments()` makes comment threads live. It works with the threads of
 these plugins as they are:
 
@@ -676,6 +681,8 @@ HibiraPlugin::make()->liveComments(models: [Note::class], components: [NotesThre
 
 ## Live job monitor
 
+![The job monitor table updates by itself and a toast says Job failed: SyncInventory, it threw RuntimeException](art/live-jobs-failed.png)
+
 `->liveJobs()` keeps the tables of
 [Jobs monitor](https://github.com/croustibat/filament-jobs-monitor)
 (`croustibat/filament-jobs-monitor`) up to date as jobs start, report
@@ -699,6 +706,9 @@ HibiraPlugin::make()->liveJobs(
 Pass the models of other job tables with `models: [JobRun::class]`.
 
 ## Approval before impersonating
+
+| ![Ask to sign in as Ken Ito: a reason box and an Ask for approval button](art/impersonate-reason.png) | ![Toast: Sara Park approved. Press Impersonate again to continue](art/impersonate-approved.png) |
+|---|---|
 
 `->impersonationApprovals()` puts an approval step in front of
 [Filament Impersonate](https://github.com/stechstudio/filament-impersonate)
