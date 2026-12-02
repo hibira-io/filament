@@ -18,6 +18,7 @@ use Hibira\Filament\Http\SecretaryController;
 use Hibira\Filament\Pages\Chat as ChatPage;
 use Hibira\Filament\Pages\WaitingRooms as WaitingRoomsPage;
 use Hibira\Filament\Widgets\HibiraChannelsWidget;
+use Hibira\Filament\Widgets\OnlineUsersChartWidget;
 use Hibira\Filament\Widgets\OnlineUsersWidget;
 use Hibira\Laravel\Hibira;
 use Illuminate\Database\Eloquent\Model;
@@ -54,6 +55,10 @@ class HibiraPlugin implements Plugin
     protected bool $hasOnlineUsersWidget = true;
 
     protected ?string $lastSeenColumn = null;
+
+    protected bool $hasOnlineHistory = false;
+
+    protected int $onlineHistoryDays = 90;
 
     protected bool $hasLiveTables = false;
 
@@ -165,17 +170,23 @@ class HibiraPlugin implements Plugin
      * that lists each person and the page they are on, a dashboard widget,
      * and OnlineColumn and OnlineFilter for user tables. Pass a timestamp
      * column of the user model as $lastSeen to store when each user left,
-     * from Hibira's member_removed webhook.
+     * from Hibira's member_removed webhook. Pass $history to chart how many
+     * people were online over time, sampled every five minutes by the
+     * scheduler and kept for $historyDays.
      */
     public function onlineUsers(
         bool $condition = true,
         ?string $renderHook = null,
         bool $widget = true,
         ?string $lastSeen = null,
+        bool $history = false,
+        int $historyDays = 90,
     ): static {
         $this->hasOnlineUsers = $condition;
         $this->hasOnlineUsersWidget = $widget;
         $this->lastSeenColumn = $lastSeen;
+        $this->hasOnlineHistory = $history;
+        $this->onlineHistoryDays = max(1, $historyDays);
 
         if ($renderHook !== null) {
             $this->onlineUsersHook = $renderHook;
@@ -187,6 +198,16 @@ class HibiraPlugin implements Plugin
     public function hasOnlineUsers(): bool
     {
         return $this->hasOnlineUsers;
+    }
+
+    public function hasOnlineHistory(): bool
+    {
+        return $this->hasOnlineUsers && $this->hasOnlineHistory;
+    }
+
+    public function getOnlineHistoryDays(): int
+    {
+        return $this->onlineHistoryDays;
     }
 
     public function getLastSeenColumn(): ?string
@@ -409,6 +430,10 @@ class HibiraPlugin implements Plugin
 
         if ($this->hasOnlineUsers && $this->hasOnlineUsersWidget) {
             $panel->widgets([OnlineUsersWidget::class]);
+        }
+
+        if ($this->hasOnlineHistory()) {
+            $panel->widgets([OnlineUsersChartWidget::class]);
         }
 
         if ($this->hasChat) {

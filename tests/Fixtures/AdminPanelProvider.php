@@ -26,7 +26,7 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->pages([Dashboard::class])
             ->resources([PostResource::class])
-            ->plugin(HibiraPlugin::make()->databaseNotifications()->channelsWidget()->presence()->onlineUsers(lastSeen: 'last_seen_at')->liveTables()->liveRecords()->importProgress()->chat()->secretary()->waitingRooms(rooms: ['presale'], authorize: fn ($user) => $user->email !== 'blocked@example.com'))
+            ->plugin(HibiraPlugin::make()->databaseNotifications()->channelsWidget()->presence()->onlineUsers(lastSeen: 'last_seen_at', history: true)->liveTables()->liveRecords()->importProgress()->chat()->secretary()->waitingRooms(rooms: ['presale'], authorize: fn ($user) => $user->email !== 'blocked@example.com'))
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
