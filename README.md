@@ -545,6 +545,8 @@ HibiraPlugin::make()->liveKanban()
 
 ![Ken is dragging a card on his board; on Mei's board the same card is outlined with his name](art/live-kanban.png)
 
+![Ken drops the card in Done; a moment later it is in Done on Mei's board too, saying Ken moved it](art/live-kanban-moved.png)
+
 Turn on **Client events** on your app page at
 [hibira.io/portal](https://hibira.io/portal): who's dragging what travels
 between browsers as client events.
