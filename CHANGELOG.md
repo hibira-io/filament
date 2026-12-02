@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 - `->onlineUsers(history: true)` adds an Online over time chart to the
   dashboard: the peak number of people online for the last 24 hours, 7 days
