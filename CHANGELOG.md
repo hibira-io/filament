@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - `->liveKanban()` makes Kanban boards multiplayer, with no changes to the
   board pages: boards built with relaticle/flowforge, mokhosh/filament-kanban
