@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'heading' => 'Ask to sign in as :name',
+    'description' => 'Signing in as someone else needs approval. Say why, and we will ask an approver.',
+    'reason' => 'Reason',
+    'reason_placeholder' => 'For example: the customer reports a broken checkout and asked us to look.',
+    'submit' => 'Ask for approval',
+    'title' => ':name wants to sign in as :target',
+    'details_reason' => 'Reason: :reason',
+    'details_who' => 'Requested by :name (:email) for :target (:target_email).',
+    'details_panel' => 'Panel: :url',
+    'allow' => 'Allow',
+    'deny' => 'Deny',
+    'asked' => 'Approval requested',
+    'asked_body' => 'The approvers have been asked. You will see the answer here, then press Impersonate again.',
+    'asked_body_link' => 'Send the request link to whoever approves. You will see the answer here, then press Impersonate again.',
+    'open' => 'Open request',
+    'waiting' => 'Still waiting for approval',
+    'approved' => ':name approved. Press Impersonate again to continue.',
+    'rejected' => ':name declined',
+    'unavailable' => 'Could not reach Hibira Approvals. Try again in a moment.',
+    'entered' => ':name signed in to your account',
+    'entered_body' => 'Approved by :name.',
+];

@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'heading' => '申請以 :name 的身分登入',
+    'description' => '以其他人的身分登入需要先經過審批。請寫下原因，我們會通知審批人。',
+    'reason' => '原因',
+    'reason_placeholder' => '例如：客戶反映結帳出錯，請我們幫忙看一下。',
+    'submit' => '送出申請',
+    'title' => ':name 想以 :target 的身分登入',
+    'details_reason' => '原因：:reason',
+    'details_who' => '申請人 :name（:email），對象 :target（:target_email）。',
+    'details_panel' => '後台：:url',
+    'allow' => '允許',
+    'deny' => '拒絕',
+    'asked' => '已送出審批申請',
+    'asked_body' => '已經通知審批人。結果會顯示在這裡，核准後再按一次「模擬登入」就可以了。',
+    'asked_body_link' => '請把申請連結傳給審批人。結果會顯示在這裡，核准後再按一次「模擬登入」就可以了。',
+    'open' => '查看申請',
+    'waiting' => '還在等審批',
+    'approved' => ':name 已核准，再按一次「模擬登入」就能繼續。',
+    'rejected' => ':name 拒絕了申請',
+    'unavailable' => '暫時連不上 Hibira Approvals，請稍後再試。',
+    'entered' => ':name 登入了你的帳號',
+    'entered_body' => '由 :name 核准。',
+];

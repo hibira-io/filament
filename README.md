@@ -48,6 +48,19 @@ settings the rest of your app uses, and adds:
   or asign's Kanban become multiplayer: a card someone moves moves on
   everyone's board, a card someone is dragging shows who has it and can't be
   picked up by anyone else, and a moved card says who moved it.
+- **Live calendars.** Calendars built with saade/filament-fullcalendar or
+  guava/calendar become multiplayer: an event someone is dragging shows who
+  has it, a moved event says who moved it, and calendars reload when their
+  events change anywhere.
+- **Live comments.** Comment threads of commentions and
+  parallax/filament-comments update the moment someone comments, and show
+  who is typing, instead of polling.
+- **Live job monitor.** croustibat/filament-jobs-monitor's tables update as
+  jobs start, progress, finish and fail, instead of polling, and a failed
+  job raises a notification.
+- **Approval before impersonating.** With stechstudio/filament-impersonate,
+  signing in as another user first needs an approver's OK in Hibira
+  Approvals, and the user is told afterwards.
 - **Import and export progress.** A progress bar shows how many rows of an
   import or export are done, chunk by chunk.
 - **Team chat.** A Chat page for the panel's users, one to one or in
@@ -590,6 +603,146 @@ Laravel's broadcasting at Hibira (`php artisan hibira:filament` does that)
 and set `FILAMENT_KANBAN_REALTIME=true`. When it is on, `->liveKanban()`
 leaves the refreshing to asign and adds the dragging and "moved by" hints.
 
+## Live calendars
+
+| ![Mei sees a ring and a tag on the event Ken is dragging: Ken Ito is moving this](art/live-calendar-dragging.png) | ![After Ken drops it, Mei's calendar shows the event at its new time and a toast: Ken Ito moved Design review](art/live-calendar-moved.png) |
+|---|---|
+
+`->liveCalendar()` makes the calendars in your panel multiplayer. It works
+with the calendar widgets of these plugins as they are:
+
+- [FullCalendar](https://github.com/saade/filament-fullcalendar) by Saade (`saade/filament-fullcalendar`)
+- [Calendar](https://github.com/GuavaCZ/calendar) by Guava (`guava/calendar`)
+
+```php
+HibiraPlugin::make()->liveCalendar()
+```
+
+- **Who's moving what.** While someone drags an event, the others see it
+  outlined in that person's color with their name and avatar, and can't
+  pick it up until they let go.
+- **Who moved it.** After a move or a new time, everyone else gets a short
+  notice naming who changed which event, and the event moves on their
+  calendar too.
+- **Changes from elsewhere.** Calendars reload their events when one is
+  saved anywhere: the calendar's own edit modal, a resource page, a queued
+  job, an API call. A calendar is never reloaded while you are dragging.
+
+Turn on **Client events** on your app page at
+[hibira.io/portal](https://hibira.io/portal): who's dragging what travels
+between browsers as client events.
+
+The plugin watches the models of the panel's resources. If a calendar's
+events are another model, pass it:
+
+```php
+HibiraPlugin::make()->liveCalendar(models: [Meeting::class])
+```
+
+FullCalendar widgets name their model, so they reload only when it changes.
+Guava calendars reload when any watched model changes; give one a
+`getHibiraCalendarModels()` method to narrow that down. Any other Livewire
+calendar can join with the same method, and a
+`data-hibira-calendar-event` attribute on each event.
+
+## Live comments
+
+![Above the comment box: Ken Ito is typing](art/live-comments-typing.png)
+
+`->liveComments()` makes comment threads live. It works with the threads of
+these plugins as they are:
+
+- [Commentions](https://github.com/kirschbaum-development/commentions) by Kirschbaum (`kirschbaum-development/commentions`)
+- [Comments](https://github.com/parallax/filament-comments) by Parallax (`parallax/filament-comments`)
+
+```php
+HibiraPlugin::make()->liveComments()
+```
+
+- **Comments appear at once** for everyone who has the record open, with
+  replies, edits, deletions and reactions too. You can turn off
+  Commentions' `->poll()`.
+- **Who's typing.** While someone writes a comment, the others see their
+  avatar and "Mia is typing…" over the editor.
+- **Mentions reach people right away.** Commentions' mention notifications
+  show up at once when they go to the database channel and
+  `->databaseNotifications()` is on.
+
+Messages name who commented, never what they wrote. Typing travels between
+browsers as client events, so turn on **Client events** for your app.
+
+For a thread of your own, pass its comment model and its Livewire component
+(it needs a public `$record`). Comments are matched to their record by a
+`commentable` or `subject` morph:
+
+```php
+HibiraPlugin::make()->liveComments(models: [Note::class], components: [NotesThread::class])
+```
+
+## Live job monitor
+
+![The job monitor table updates by itself and a toast says Job failed: SyncInventory, it threw RuntimeException](art/live-jobs-failed.png)
+
+`->liveJobs()` keeps the tables of
+[Jobs monitor](https://github.com/croustibat/filament-jobs-monitor)
+(`croustibat/filament-jobs-monitor`) up to date as jobs start, report
+progress, finish and fail, and turns their polling off.
+
+```php
+HibiraPlugin::make()->liveJobs(
+    notify: fn () => User::where('is_admin', true)->get(),
+)
+```
+
+- **No polling.** Rows change as the worker saves them, at most once a
+  second per worker, so progress in a loop doesn't flood anyone.
+- **Failed jobs say so.** Everyone looking at a job table gets a
+  notification naming the job and the exception's class. The exception's
+  message stays on your server, since it can hold customer data.
+- **Tell the right people.** `notify:` sends a database notification to the
+  users it returns, once per job class every ten minutes, so a job retried
+  a thousand times is one notification.
+
+Pass the models of other job tables with `models: [JobRun::class]`.
+
+## Approval before impersonating
+
+| ![Ask to sign in as Ken Ito: a reason box and an Ask for approval button](art/impersonate-reason.png) | ![Toast: Sara Park approved. Press Impersonate again to continue](art/impersonate-approved.png) |
+|---|---|
+
+`->impersonationApprovals()` puts an approval step in front of
+[Filament Impersonate](https://github.com/stechstudio/filament-impersonate)
+(`stechstudio/filament-impersonate`, 3.x and later). The approver answers
+on a page Hibira hosts, from their phone, without signing in to the panel.
+
+```php
+HibiraPlugin::make()->impersonationApprovals(
+    approvers: ['lee@example.com'],
+)
+```
+
+1. Pressing **Impersonate** asks for a reason, and sends the request to
+   [Hibira Approvals](https://hibira.io/approvals).
+2. The approvers get it by push, email or chat, as your Approvals workspace
+   sends it. The person asking sees the answer live in the panel.
+3. Once approved, pressing **Impersonate** again signs them in. An approval
+   works once.
+4. The user who was impersonated gets a notification naming who signed in
+   and who approved it.
+
+| Option | Default | |
+| --- | --- | --- |
+| `approvers:` | none | Emails of your Approvals workspace's members who decide, or a closure that gets the impersonator and the target. Without approvers, the person asking shares the request's link. |
+| `quorum:` | 1 | How many approvers must agree. |
+| `expiresInMinutes:` | 30 | When an unanswered request expires. |
+| `requireReason:` | `true` | Ask for a reason before sending the request. |
+| `notifyImpersonated:` | `true` | Tell the user afterwards. |
+| `skip:` | none | A closure that returns `true` for impersonations that need no approval, such as a super admin's. |
+
+If Hibira can't be reached, nobody gets in: the request fails closed.
+Approvals uses your app's `HIBIRA_APP_*` key and secret; approvers and
+quorum need an Approvals workspace's app.
+
 ## Import and export progress
 
 Filament runs imports and exports as queued jobs and tells you when they are
@@ -757,6 +910,10 @@ Filament 3/4/5 插件，把面板的 Laravel Echo 接到 Hibira。`composer requ
 後執行 `php artisan hibira:filament`，一條命令就會寫好 `.env` 設定、開啟廣播授權路由、建立通知資料表，
 並把插件加進 Panel，最後檢查連線與設定。功能：所有資料庫通知一存入就即時更新鈴鐺（不必加
 `isEventDispatched`）、連線指示燈、誰在線、編輯鎖、AI 代理、即時表格（含關聯表與表格小工具）、
+即時行事曆（`->liveCalendar()`，saade/filament-fullcalendar 與 guava/calendar 不用改程式：看得到誰正在拖哪個行程、別人改了馬上更新）、
+即時留言（`->liveComments()`，commentions 與 parallax/filament-comments：留言立刻出現、顯示誰正在輸入，不必輪詢）、
+即時工作監控（`->liveJobs()`，croustibat/filament-jobs-monitor 的表格不再輪詢，工作失敗時跳出通知，`notify:` 指定要通知的人）、
+模擬登入審批（`->impersonationApprovals()`，stechstudio/filament-impersonate 模擬登入前要先經過 Hibira Approvals 核准，被模擬的使用者事後會收到通知）、
 即時 Kanban 看板（`->liveKanban()`，Flowforge、mokhosh/filament-kanban 與 asign Kanban 的看板不用改程式就能多人協作：別人移動卡片你的看板馬上更新、
 有人正在拖的卡片會標出是誰而且別人拖不動、移動後顯示是誰移的）、全站在線名單（`->onlineUsers()`，`history: true` 另有在線人數趨勢圖：右上角顯示幾人在線與各自所在頁面，另有儀表板小工具、使用者表格的即時在線欄位與「現在在線上」篩選，
 可用 `member_removed` webhook 記錄最後上線時間）、即時記錄（查看頁自動更新，編輯頁提示誰改了並可載入對方的修改）、匯入匯出進度與團隊聊天。

@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'heading' => ':name さんとしてログインを申請',
+    'description' => '他のユーザーとしてログインするには承認が必要です。理由を入力すると承認者に依頼します。',
+    'reason' => '理由',
+    'reason_placeholder' => '例：お客様から決済エラーの調査を依頼されたため。',
+    'submit' => '承認を依頼',
+    'title' => ':name さんが :target さんとしてログインしようとしています',
+    'details_reason' => '理由：:reason',
+    'details_who' => '申請者 :name（:email）、対象 :target（:target_email）。',
+    'details_panel' => 'パネル：:url',
+    'allow' => '許可',
+    'deny' => '拒否',
+    'asked' => '承認を依頼しました',
+    'asked_body' => '承認者に依頼しました。結果はここに表示されます。承認されたら、もう一度「なりすまし」を押してください。',
+    'asked_body_link' => '依頼のリンクを承認者に送ってください。結果はここに表示されます。承認されたら、もう一度「なりすまし」を押してください。',
+    'open' => '依頼を開く',
+    'waiting' => '承認待ちです',
+    'approved' => ':name さんが承認しました。もう一度「なりすまし」を押すと続行します。',
+    'rejected' => ':name さんが拒否しました',
+    'unavailable' => 'Hibira Approvals に接続できませんでした。しばらくしてからお試しください。',
+    'entered' => ':name さんがあなたのアカウントにログインしました',
+    'entered_body' => ':name さんが承認しました。',
+];

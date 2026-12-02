@@ -72,6 +72,31 @@ class HibiraPlugin implements Plugin
     /** @var list<class-string> */
     protected array $liveKanbanModels = [];
 
+    protected bool $hasLiveCalendar = false;
+
+    /** @var list<class-string> */
+    protected array $liveCalendarModels = [];
+
+    protected bool $hasLiveComments = false;
+
+    /** @var list<class-string> */
+    protected array $liveCommentModels = [];
+
+    /** @var list<class-string> */
+    protected array $liveCommentComponents = [];
+
+    protected bool $hasLiveJobs = false;
+
+    /** @var list<class-string> */
+    protected array $liveJobModels = [];
+
+    protected ?\Closure $liveJobsNotify = null;
+
+    protected bool $hasImpersonationApprovals = false;
+
+    /** @var array<string, mixed> */
+    protected array $impersonationApprovalOptions = [];
+
     protected bool $hasLiveNotifications = true;
 
     protected bool $hasImportProgress = false;
@@ -274,6 +299,107 @@ class HibiraPlugin implements Plugin
         return $this->hasLiveKanban;
     }
 
+    /**
+     * Makes calendars multiplayer: an event someone is dragging shows who has
+     * it and can't be picked up by anyone else, a moved event says who moved
+     * it, and calendars reload when their events change anywhere. Works with
+     * saade/filament-fullcalendar and guava/calendar widgets as they are.
+     *
+     * Resource models are watched; pass the models of calendars whose events
+     * are not a resource's model.
+     *
+     * @param  list<class-string>  $models
+     */
+    public function liveCalendar(bool $condition = true, array $models = []): static
+    {
+        $this->hasLiveCalendar = $condition;
+        $this->liveCalendarModels = $models;
+
+        return $this;
+    }
+
+    public function hasLiveCalendar(): bool
+    {
+        return $this->hasLiveCalendar;
+    }
+
+    /**
+     * Makes comment threads live: new comments appear at once for everyone
+     * who has the record open, and they see who is typing. Works with
+     * kirschbaum-development/commentions and parallax/filament-comments as
+     * they are.
+     *
+     * Pass your own comment models, and Livewire components with a public
+     * $record, for threads of your own.
+     *
+     * @param  list<class-string>  $models
+     * @param  list<class-string>  $components
+     */
+    public function liveComments(bool $condition = true, array $models = [], array $components = []): static
+    {
+        $this->hasLiveComments = $condition;
+        $this->liveCommentModels = $models;
+        $this->liveCommentComponents = $components;
+
+        return $this;
+    }
+
+    public function hasLiveComments(): bool
+    {
+        return $this->hasLiveComments;
+    }
+
+    /**
+     * Keeps job monitor tables up to date as jobs start, report progress,
+     * finish and fail, and turns their polling off. Works with
+     * croustibat/filament-jobs-monitor as it is; pass the models of other
+     * job tables. A failed job shows a notification on those tables, and
+     * goes to the people $notify returns as a database notification.
+     *
+     * @param  list<class-string>  $models
+     * @param  (\Closure(): iterable<Model>)|null  $notify
+     */
+    public function liveJobs(bool $condition = true, array $models = [], ?\Closure $notify = null): static
+    {
+        $this->hasLiveJobs = $condition;
+        $this->liveJobModels = $models;
+        $this->liveJobsNotify = $notify;
+
+        return $this;
+    }
+
+    public function hasLiveJobs(): bool
+    {
+        return $this->hasLiveJobs;
+    }
+
+    /**
+     * Asks for approval in Hibira Approvals before anyone impersonates a user
+     * with stechstudio/filament-impersonate, and tells the impersonated user.
+     *
+     * @param  list<string>|\Closure|null  $approvers  emails of your Approvals workspace's members who decide; without them, share the request's link
+     * @param  (\Closure(\Illuminate\Contracts\Auth\Authenticatable $impersonator, \Illuminate\Contracts\Auth\Authenticatable $target): bool)|null  $skip  who needs no approval
+     */
+    public function impersonationApprovals(
+        bool $condition = true,
+        array | \Closure | null $approvers = null,
+        ?int $quorum = null,
+        int $expiresInMinutes = 30,
+        bool $notifyImpersonated = true,
+        bool $requireReason = true,
+        ?\Closure $skip = null,
+    ): static {
+        $this->hasImpersonationApprovals = $condition;
+        $this->impersonationApprovalOptions = compact('approvers', 'quorum', 'expiresInMinutes', 'notifyImpersonated', 'requireReason', 'skip');
+
+        return $this;
+    }
+
+    public function hasImpersonationApprovals(): bool
+    {
+        return $this->hasImpersonationApprovals;
+    }
+
     public function hasDatabaseNotifications(): bool
     {
         return $this->hasDatabaseNotifications;
@@ -459,6 +585,11 @@ class HibiraPlugin implements Plugin
             $panel->widgets([HibiraChannelsWidget::class]);
         }
 
+        // Job tables are told when to refresh instead.
+        if ($this->hasLiveJobs && $this->isConfigured()) {
+            LiveJobs::stopPolling();
+        }
+
         if ($this->hasOnlineUsers && $this->hasOnlineUsersWidget) {
             $panel->widgets([OnlineUsersWidget::class]);
         }
@@ -507,6 +638,27 @@ class HibiraPlugin implements Plugin
                     ...$resourceModels,
                     ...$this->liveKanbanModels,
                 ]));
+            }
+
+            if ($this->hasLiveCalendar) {
+                app(LiveCalendar::class)->watch($panel->getId(), array_unique([
+                    ...$resourceModels,
+                    ...$this->liveCalendarModels,
+                ]));
+            }
+
+            if ($this->hasLiveComments) {
+                app(LiveComments::class)->watch($panel->getId(), array_unique([
+                    ...LiveComments::installedModels(),
+                    ...$this->liveCommentModels,
+                ]));
+            }
+
+            if ($this->hasLiveJobs) {
+                app(LiveJobs::class)->watch($panel->getId(), array_unique([
+                    ...LiveJobs::installedModels(),
+                    ...$this->liveJobModels,
+                ]), $this->liveJobsNotify);
             }
 
             if ($this->hasLiveRecords) {
@@ -624,7 +776,7 @@ class HibiraPlugin implements Plugin
             });
         }
 
-        if ($this->hasLiveTables) {
+        if ($this->hasLiveTables || $this->hasLiveJobs) {
             // Every table renders this hook: list pages, relation managers
             // and table widgets.
             FilamentView::registerRenderHook(TablesRenderHook::HEADER_BEFORE, function () use ($panel): string {
@@ -635,13 +787,56 @@ class HibiraPlugin implements Plugin
                 }
 
                 $model = $component->getTable()->getModel();
+                $isJobTable = $this->hasLiveJobs && in_array($model, app(LiveJobs::class)->models(), true);
 
-                if (! in_array($model, app(LiveTables::class)->models(), true)) {
+                // Without live tables, only job tables are live.
+                $live = $this->hasLiveTables
+                    ? in_array($model, app(LiveTables::class)->models(), true)
+                    : $isJobTable;
+
+                if (! $live) {
                     return '';
                 }
 
                 return view('hibira-filament::live-table', [
                     'channel' => Presence::tableChannel($panel->getId(), $model),
+                    'failed' => $isJobTable ? [
+                        'title' => __('hibira-filament::jobs.failed', ['job' => '__JOB__']),
+                        'body' => __('hibira-filament::jobs.failed_body', ['exception' => '__EXCEPTION__']),
+                    ] : null,
+                ])->render();
+            });
+        }
+
+        $hooks = app(ComponentHooks::class);
+
+        if ($this->hasLiveCalendar) {
+            $hooks->add('live calendar', fn ($component) => LiveCalendar::markup($panel->getId(), $component));
+        }
+
+        if ($this->hasLiveComments) {
+            $components = $this->liveCommentComponents;
+            $hooks->add('live comments', fn ($component) => LiveComments::markup($panel->getId(), $component, $components));
+        }
+
+        if ($this->hasImpersonationApprovals) {
+            $approvals = app(ImpersonationApprovals::class);
+            $approvals->configure($panel->getId(), ...$this->impersonationApprovalOptions);
+            $approvals->install();
+
+            FilamentView::registerRenderHook(PanelsRenderHook::BODY_END, function () use ($panel): string {
+                $user = Filament::auth()->user();
+
+                if (! $user) {
+                    return '';
+                }
+
+                return view('hibira-filament::impersonation-approvals', [
+                    'channel' => Presence::userChannel($panel->getId(), $user->getAuthIdentifier()),
+                    'messages' => [
+                        'approved' => __('hibira-filament::impersonate.approved', ['name' => '__NAME__']),
+                        'rejected' => __('hibira-filament::impersonate.rejected', ['name' => '__NAME__']),
+                    ],
                 ])->render();
             });
         }

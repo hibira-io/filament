@@ -15,6 +15,11 @@ class HibiraFilamentServiceProvider extends ServiceProvider
         $this->app->singleton(JobProgress::class);
         $this->app->singleton(LiveRecords::class);
         $this->app->singleton(LiveNotifications::class);
+        $this->app->singleton(LiveCalendar::class);
+        $this->app->singleton(LiveComments::class);
+        $this->app->singleton(LiveJobs::class);
+        $this->app->singleton(ComponentHooks::class);
+        $this->app->singleton(ImpersonationApprovals::class);
     }
 
     public function boot(): void

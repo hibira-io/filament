@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'heading' => ':name 님으로 로그인 요청',
+    'description' => '다른 사용자로 로그인하려면 승인이 필요합니다. 이유를 적으면 승인자에게 요청합니다.',
+    'reason' => '이유',
+    'reason_placeholder' => '예: 고객이 결제 오류를 알려 와서 확인이 필요합니다.',
+    'submit' => '승인 요청',
+    'title' => ':name 님이 :target 님으로 로그인하려고 합니다',
+    'details_reason' => '이유: :reason',
+    'details_who' => '요청자 :name(:email), 대상 :target(:target_email).',
+    'details_panel' => '패널: :url',
+    'allow' => '허용',
+    'deny' => '거부',
+    'asked' => '승인을 요청했습니다',
+    'asked_body' => '승인자에게 요청했습니다. 결과가 여기에 표시되면 「대리 로그인」을 다시 누르세요.',
+    'asked_body_link' => '요청 링크를 승인자에게 보내 주세요. 결과가 여기에 표시되면 「대리 로그인」을 다시 누르세요.',
+    'open' => '요청 열기',
+    'waiting' => '아직 승인을 기다리는 중입니다',
+    'approved' => ':name 님이 승인했습니다. 「대리 로그인」을 다시 누르면 계속됩니다.',
+    'rejected' => ':name 님이 거부했습니다',
+    'unavailable' => 'Hibira Approvals에 연결할 수 없습니다. 잠시 후 다시 시도하세요.',
+    'entered' => ':name 님이 내 계정에 로그인했습니다',
+    'entered_body' => ':name 님이 승인했습니다.',
+];

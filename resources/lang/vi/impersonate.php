@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'heading' => 'Xin đăng nhập với tư cách :name',
+    'description' => 'Đăng nhập với tư cách người khác cần được phê duyệt. Hãy cho biết lý do, chúng tôi sẽ gửi yêu cầu tới người phê duyệt.',
+    'reason' => 'Lý do',
+    'reason_placeholder' => 'Ví dụ: khách báo lỗi thanh toán và nhờ chúng tôi kiểm tra.',
+    'submit' => 'Gửi yêu cầu',
+    'title' => ':name muốn đăng nhập với tư cách :target',
+    'details_reason' => 'Lý do: :reason',
+    'details_who' => 'Người yêu cầu :name (:email), đối tượng :target (:target_email).',
+    'details_panel' => 'Bảng điều khiển: :url',
+    'allow' => 'Cho phép',
+    'deny' => 'Từ chối',
+    'asked' => 'Đã gửi yêu cầu phê duyệt',
+    'asked_body' => 'Đã báo cho người phê duyệt. Kết quả sẽ hiện ở đây, sau đó hãy bấm Mạo danh lần nữa.',
+    'asked_body_link' => 'Hãy gửi liên kết yêu cầu cho người phê duyệt. Kết quả sẽ hiện ở đây, sau đó hãy bấm Mạo danh lần nữa.',
+    'open' => 'Mở yêu cầu',
+    'waiting' => 'Vẫn đang chờ phê duyệt',
+    'approved' => ':name đã phê duyệt. Bấm Mạo danh lần nữa để tiếp tục.',
+    'rejected' => ':name đã từ chối',
+    'unavailable' => 'Không kết nối được Hibira Approvals. Vui lòng thử lại sau.',
+    'entered' => ':name đã đăng nhập vào tài khoản của bạn',
+    'entered_body' => 'Do :name phê duyệt.',
+];

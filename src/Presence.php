@@ -43,6 +43,8 @@ class Presence
         Broadcast::channel('hibira.{panel}.lock.{room}', $authorize, $options);
         Broadcast::channel('hibira.{panel}.table.{model}', $authorize, $options);
         Broadcast::channel('hibira.{panel}.record.{record}', $authorize, $options);
+        Broadcast::channel('hibira.{panel}.calendars', $authorize, $options);
+        Broadcast::channel('hibira.{panel}.comments.{room}', $authorize, $options);
         Broadcast::channel('hibira.{panel}.user.{id}', function ($user, string $panel, string $id) {
             return (string) $user->getAuthIdentifier() === $id && static::member($panel, $user) !== false;
         }, $options);
