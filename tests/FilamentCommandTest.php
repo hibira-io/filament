@@ -94,6 +94,7 @@ PHP);
                     ->onlineUsers()
                     ->liveTables()
                     ->liveRecords()
+                    ->liveKanban()
             )
             ->path('admin')
 PHP, $provider);

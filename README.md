@@ -44,6 +44,10 @@ settings the rest of your app uses, and adds:
   a person, so nobody saves over its work and it never saves over theirs.
 - **Live tables.** Resource tables refresh for everyone who has them open
   when records are saved or deleted, instead of polling.
+- **Live Kanban boards.** Boards built with Flowforge, mokhosh/filament-kanban
+  or asign's Kanban become multiplayer: a card someone moves moves on
+  everyone's board, a card someone is dragging shows who has it and can't be
+  picked up by anyone else, and a moved card says who moved it.
 - **Import and export progress.** A progress bar shows how many rows of an
   import or export are done, chunk by chunk.
 - **Team chat.** A Chat page for the panel's users, one to one or in
@@ -72,8 +76,8 @@ php artisan hibira:filament
   if your app doesn't have them yet
 - creates the notifications table migration and offers to run it
 - adds the plugin to each panel provider in `app/Providers/Filament`, with
-  live notifications, who's here, who's online, live tables and live records
-  on
+  live notifications, who's here, who's online, live tables, live records
+  and live Kanban on
 - checks the connection, the broadcasting route, each panel's guard and
   user model, and reminds you to add your site to **Allowed origins**
 
@@ -118,6 +122,7 @@ public function panel(Panel $panel): Panel
                 ->onlineUsers()
                 ->liveTables()
                 ->liveRecords()
+                ->liveKanban()
         );
 }
 ```
@@ -513,6 +518,68 @@ Messages name the changed fields and who changed them, never their values.
 Edit pages that use [edit locks](#edit-locks) are kept up to date by the
 lock instead. Like live tables, only Eloquent model events are seen.
 
+## Live Kanban
+
+`->liveKanban()` makes the Kanban boards in your panel multiplayer. It works
+with the boards of these plugins as they are, with no changes to your board
+pages:
+
+- [Flowforge](https://github.com/Relaticle/flowforge) (`relaticle/flowforge`)
+- [Kanban](https://github.com/mokhosh/filament-kanban) by Mo Khosh (`mokhosh/filament-kanban`)
+- [Kanban](https://filamentphp.com/plugins/asign-kanban) by asign (`asignua/filament-kanban`)
+
+```php
+HibiraPlugin::make()->liveKanban()
+```
+
+- **Moves show up everywhere.** When someone moves a card, everyone else's
+  board updates. A board is never redrawn while you are dragging a card; it
+  catches up as soon as you let go.
+- **Who's moving what.** While someone drags a card, the others see it
+  outlined in that person's color with their name and avatar, and can't
+  pick it up until they let go.
+- **Who moved it.** Right after a move, the card says who moved it for a few
+  seconds.
+- **Changes from elsewhere.** Boards also refresh when a card is saved
+  somewhere else: an edit page, a queued job, an API call.
+
+![Ken is dragging a card on his board; on Mei's board the same card is outlined with his name](art/live-kanban.png)
+
+![Ken drops the card in Done; a moment later it is in Done on Mei's board too, saying Ken moved it](art/live-kanban-moved.png)
+
+Turn on **Client events** on your app page at
+[hibira.io/portal](https://hibira.io/portal): who's dragging what travels
+between browsers as client events.
+
+The plugin watches the models of the panel's resources. If a board's cards
+are another model, pass it, so the board refreshes when its cards change
+elsewhere:
+
+```php
+HibiraPlugin::make()->liveKanban(models: [Task::class])
+```
+
+**Your own board.** Any Livewire page can join in. Give it a
+`getHibiraKanbanModel()` method that returns the cards' model, and put a
+`data-hibira-kanban-card` attribute with the record's key on each card:
+
+```php
+public function getHibiraKanbanModel(): string
+{
+    return Task::class;
+}
+```
+
+```blade
+<div data-hibira-kanban-card="{{ $task->getKey() }}">{{ $task->title }}</div>
+```
+
+**asign's realtime option.** asign's Kanban can refresh its boards by
+itself over any Pusher-compatible service, so it works on Hibira too. Point
+Laravel's broadcasting at Hibira (`php artisan hibira:filament` does that)
+and set `FILAMENT_KANBAN_REALTIME=true`. When it is on, `->liveKanban()`
+leaves the refreshing to asign and adds the dragging and "moved by" hints.
+
 ## Import and export progress
 
 Filament runs imports and exports as queued jobs and tells you when they are
@@ -676,7 +743,8 @@ Filament 3/4/5 插件，把面板的 Laravel Echo 接到 Hibira。`composer requ
 後執行 `php artisan hibira:filament`，一條命令就會寫好 `.env` 設定、開啟廣播授權路由、建立通知資料表，
 並把插件加進 Panel，最後檢查連線與設定。功能：所有資料庫通知一存入就即時更新鈴鐺（不必加
 `isEventDispatched`）、連線指示燈、誰在線、編輯鎖、AI 代理、即時表格（含關聯表與表格小工具）、
-全站在線名單（`->onlineUsers()`，`history: true` 另有在線人數趨勢圖：右上角顯示幾人在線與各自所在頁面，另有儀表板小工具、使用者表格的即時在線欄位與「現在在線上」篩選，
+即時 Kanban 看板（`->liveKanban()`，Flowforge、mokhosh/filament-kanban 與 asign Kanban 的看板不用改程式就能多人協作：別人移動卡片你的看板馬上更新、
+有人正在拖的卡片會標出是誰而且別人拖不動、移動後顯示是誰移的）、全站在線名單（`->onlineUsers()`，`history: true` 另有在線人數趨勢圖：右上角顯示幾人在線與各自所在頁面，另有儀表板小工具、使用者表格的即時在線欄位與「現在在線上」篩選，
 可用 `member_removed` webhook 記錄最後上線時間）、即時記錄（查看頁自動更新，編輯頁提示誰改了並可載入對方的修改）、匯入匯出進度與團隊聊天。
 `->waitingRooms()` 加上「等候室」頁面：即時看排隊人數與放行進度，可暫停、開放、立即放行、對排隊的人發布公告，
 售完時關閉等候室（需要 hibira-io/laravel 0.4 以上）。

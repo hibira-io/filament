@@ -220,6 +220,7 @@ PHP);
                 "{$indent}        ->onlineUsers()",
                 "{$indent}        ->liveTables()",
                 "{$indent}        ->liveRecords()",
+                "{$indent}        ->liveKanban()",
                 "{$indent})",
             ]);
 
