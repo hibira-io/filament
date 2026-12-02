@@ -100,12 +100,13 @@ class ImpersonationApprovalsTest extends TestCase
 
         $action = Impersonate::make()->record($this->bo);
 
-        $this->assertTrue($action->shouldOpenModal());
+        // A description is what opens the modal (shouldOpenModal() needs a Livewire component on Filament 3).
+        $this->assertNotNull($action->getModalDescription());
         $this->assertSame('Ask to sign in as Bo', $action->getModalHeading());
 
         $this->approvals()->allows($this->bo, 'Help');
 
-        $this->assertFalse(Impersonate::make()->record($this->bo)->shouldOpenModal(), 'a pending request needs no form');
+        $this->assertNull(Impersonate::make()->record($this->bo)->getModalDescription(), 'a pending request needs no form');
     }
 
     public function test_the_page_listens_for_answers()
