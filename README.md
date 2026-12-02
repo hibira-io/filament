@@ -305,6 +305,26 @@ the URL under Webhooks on your app page. `OnlineColumn` then shows "Last seen
 5 minutes ago" for people who are offline. Nothing is written while people
 use the panel.
 
+### Online over time
+
+To chart how many people had the panel open, turn on the history:
+
+```php
+HibiraPlugin::make()->onlineUsers(history: true)
+```
+
+This adds an **Online over time** chart to the dashboard for the last 24
+hours, 7 days or 30 days, with the peak for the range.
+
+![Online over time chart for the last 7 days, with a peak of 11 online](art/online-history.png)
+
+Run `php artisan migrate` once for the `hibira_online_samples` table. The
+scheduler then runs `hibira:online-snapshot` every five minutes, so make sure
+`php artisan schedule:run` runs every minute (as it does on Forge, Vapor and
+Laravel Cloud). Each sample is one small row per panel. Samples older than 90
+days are deleted; change that with `historyDays:`. A gap in the chart means no
+samples were taken, for example while the scheduler was down.
+
 Move the count with `->onlineUsers(renderHook: PanelsRenderHook::TOPBAR_END)`.
 
 ## Edit locks
@@ -656,7 +676,7 @@ Filament 3/4/5 插件，把面板的 Laravel Echo 接到 Hibira。`composer requ
 後執行 `php artisan hibira:filament`，一條命令就會寫好 `.env` 設定、開啟廣播授權路由、建立通知資料表，
 並把插件加進 Panel，最後檢查連線與設定。功能：所有資料庫通知一存入就即時更新鈴鐺（不必加
 `isEventDispatched`）、連線指示燈、誰在線、編輯鎖、AI 代理、即時表格（含關聯表與表格小工具）、
-全站在線名單（`->onlineUsers()`：右上角顯示幾人在線與各自所在頁面，另有儀表板小工具、使用者表格的即時在線欄位與「現在在線上」篩選，
+全站在線名單（`->onlineUsers()`，`history: true` 另有在線人數趨勢圖：右上角顯示幾人在線與各自所在頁面，另有儀表板小工具、使用者表格的即時在線欄位與「現在在線上」篩選，
 可用 `member_removed` webhook 記錄最後上線時間）、即時記錄（查看頁自動更新，編輯頁提示誰改了並可載入對方的修改）、匯入匯出進度與團隊聊天。
 `->waitingRooms()` 加上「等候室」頁面：即時看排隊人數與放行進度，可暫停、開放、立即放行、對排隊的人發布公告，
 售完時關閉等候室（需要 hibira-io/laravel 0.4 以上）。
