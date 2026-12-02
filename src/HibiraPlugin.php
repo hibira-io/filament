@@ -67,6 +67,11 @@ class HibiraPlugin implements Plugin
 
     protected bool $hasLiveRecords = false;
 
+    protected bool $hasLiveKanban = false;
+
+    /** @var list<class-string> */
+    protected array $liveKanbanModels = [];
+
     protected bool $hasLiveNotifications = true;
 
     protected bool $hasImportProgress = false;
@@ -241,6 +246,32 @@ class HibiraPlugin implements Plugin
         $this->hasLiveRecords = $condition;
 
         return $this;
+    }
+
+    /**
+     * Makes Kanban boards multiplayer: a card someone moves moves on
+     * everyone's board, a card someone is dragging shows who has it and
+     * can't be picked up by anyone else, and a moved card says who moved
+     * it. Works with relaticle/flowforge, mokhosh/filament-kanban and
+     * asignua/filament-kanban boards as they are.
+     *
+     * Boards also refresh when their cards change somewhere else, such as an
+     * edit page or a queued job. Resource models are watched for that; pass
+     * the models of boards whose cards are not a resource's model.
+     *
+     * @param  list<class-string>  $models
+     */
+    public function liveKanban(bool $condition = true, array $models = []): static
+    {
+        $this->hasLiveKanban = $condition;
+        $this->liveKanbanModels = $models;
+
+        return $this;
+    }
+
+    public function hasLiveKanban(): bool
+    {
+        return $this->hasLiveKanban;
     }
 
     public function hasDatabaseNotifications(): bool
@@ -471,6 +502,13 @@ class HibiraPlugin implements Plugin
                 ]));
             }
 
+            if ($this->hasLiveKanban) {
+                app(LiveTables::class)->watch($panel->getId(), array_unique([
+                    ...$resourceModels,
+                    ...$this->liveKanbanModels,
+                ]));
+            }
+
             if ($this->hasLiveRecords) {
                 app(LiveRecords::class)->watch($panel->getId(), array_unique($resourceModels));
             }
@@ -604,6 +642,35 @@ class HibiraPlugin implements Plugin
 
                 return view('hibira-filament::live-table', [
                     'channel' => Presence::tableChannel($panel->getId(), $model),
+                ])->render();
+            });
+        }
+
+        if ($this->hasLiveKanban) {
+            FilamentView::registerRenderHook(PanelsRenderHook::PAGE_START, function () use ($panel): string {
+                $page = Livewire::current();
+                $user = Filament::auth()->user();
+
+                if (! $user || ! LiveKanban::isBoard($page)) {
+                    return '';
+                }
+
+                $model = LiveKanban::modelFor($page);
+                $watched = $model !== null && in_array($model, app(LiveTables::class)->models(), true);
+
+                return view('hibira-filament::live-kanban', [
+                    'panel' => $panel->getId(),
+                    'me' => Presence::member($panel->getId(), $user) ?: [
+                        'id' => $user->getAuthIdentifier(),
+                        'name' => Filament::getUserName($user),
+                        'avatar' => Filament::getUserAvatarUrl($user),
+                    ],
+                    'refresh' => ! LiveKanban::refreshesItself($page),
+                    'tableChannel' => $watched ? Presence::tableChannel($panel->getId(), $model) : null,
+                    'messages' => [
+                        'moving' => __('hibira-filament::kanban.moving', ['name' => '__NAME__']),
+                        'moved' => __('hibira-filament::kanban.moved', ['name' => '__NAME__']),
+                    ],
                 ])->render();
             });
         }

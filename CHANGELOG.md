@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `->liveKanban()` makes Kanban boards multiplayer, with no changes to the
+  board pages: boards built with relaticle/flowforge, mokhosh/filament-kanban
+  or asignua/filament-kanban update for everyone when a card moves, a card
+  someone is dragging shows who has it and can't be picked up by anyone
+  else, and a moved card says who moved it. Boards also refresh when their
+  cards are saved elsewhere. Other boards join with a
+  `getHibiraKanbanModel()` method and `data-hibira-kanban-card` attributes.
+  `hibira:filament` turns it on for new panels.
+
 ## 0.8.0
 
 - `->onlineUsers(history: true)` adds an Online over time chart to the
