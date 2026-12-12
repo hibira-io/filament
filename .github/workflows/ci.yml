@@ -49,3 +49,31 @@ jobs:
           composer require --dev "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
           composer update --prefer-dist --no-interaction --no-progress --with-all-dependencies
       - run: vendor/bin/phpunit
+
+  # The panel chat on the customer-managed driver. Uses hibira-io/laravel
+  # 0.9 from Packagist once it is released; until then the
+  # hibira-io/laravel#18 branch.
+  local-chat:
+    runs-on: ubuntu-latest
+    name: Local chat driver / Filament 5 / PHP 8.4
+    env:
+      LARAVEL_BRANCH: claude/project-thread-48u3zc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.4"
+          extensions: intl
+          coverage: none
+      - name: Install
+        run: |
+          if composer show --all hibira-io/laravel 0.9.0 >/dev/null 2>&1; then
+            composer require "hibira-io/laravel:^0.9" --no-interaction --no-update
+          else
+            composer config repositories.laravel vcs https://github.com/hibira-io/laravel
+            composer require "hibira-io/laravel:dev-$LARAVEL_BRANCH as 0.9.0" --no-interaction --no-update
+          fi
+          composer require "filament/filament:^5.0" --no-interaction --no-update
+          composer update --prefer-dist --no-interaction --no-progress --with-all-dependencies
+      - name: Local chat tests (must not be skipped)
+        run: vendor/bin/phpunit tests/LocalChatTest.php --fail-on-skipped

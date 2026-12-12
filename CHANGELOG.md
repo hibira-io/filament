@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0
+
+- `->chat()` also runs on the customer-managed driver
+  (`HIBIRA_CHAT_DRIVER=local`, `hibira-io/laravel` 0.9). Conversations,
+  messages, unread counts and read receipts live in your own database, and
+  Hibira carries only `{id, rev}` hints on `private-chat-user.{id}`.
+  Conversations are tagged per panel. The Chat API is never called in this
+  mode.
+- Works with `hibira-io/laravel` 0.6 to 0.9.
+
 ## 0.10.0
 
 - `->liveCalendar()` makes saade/filament-fullcalendar and guava/calendar

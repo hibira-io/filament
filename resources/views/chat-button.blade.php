@@ -19,9 +19,26 @@
                         .then((data) => (this.unread = { ...data.unread, ...this.unread }))
                         .catch(() => {})
                     const emit = (name, detail) => window.dispatchEvent(new CustomEvent('hibira-chat:' + name, { detail }))
+                    const refreshUnread = () => fetch(unreadUrl, { headers: { Accept: 'application/json' } })
+                        .then((response) => response.json())
+                        .then((data) => (this.unread = { ...data.unread, ...(this.active ? { [this.active]: 0 } : {}) }))
+                        .catch(() => {})
+                    const userChannel = @js($userChannel ?? null)
                     const start = () => {
                         const pusher = window.Echo?.connector?.pusher
                         if (! pusher) return false
+                        if (userChannel) {
+                            // Your own database (HIBIRA_CHAT_DRIVER=local): Hibira sends only
+                            // {id, rev} hints; the page loads what changed from your app.
+                            const channel = pusher.subscribe(userChannel)
+                            channel.bind('conversation', ({ id }) => {
+                                if (this.active !== id) refreshUnread()
+                                emit('sync', { conversation_id: id })
+                            })
+                            channel.bind('conversation.removed', ({ id }) => emit('left', { conversation_id: id }))
+                            channel.bind('pusher:subscription_succeeded', () => refreshUnread())
+                            return true
+                        }
                         pusher.user.bind('chat.message', (event) => {
                             if (event.message.sender !== this.me && this.active !== event.conversation_id) {
                                 this.unread[event.conversation_id] = (this.unread[event.conversation_id] ?? 0) + 1

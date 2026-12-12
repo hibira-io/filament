@@ -798,6 +798,30 @@ bar button still links to it), or move the button with
 Every message counts as one message per member toward your plan, like any
 other event.
 
+### Keep the chat in your own database
+
+With `hibira-io/laravel` 0.9 and `HIBIRA_CHAT_DRIVER=local`, the same Chat
+page and button store conversations and messages in your app's database
+instead of Hibira's Chat API:
+
+```sh
+php artisan hibira:chat:install --driver=local && php artisan migrate
+```
+
+- Messages are written through the page into your tables, each in one
+  transaction with its hint. Hibira only carries hints such as
+  `{"id": "01J…", "rev": 12}` on the user's private channel
+  `private-chat-user.{id}`. The page then loads what is new through
+  Livewire calls.
+- Channel auth is your app's `/broadcasting/auth`: only the user themself
+  can subscribe to their channel. Non-members get nothing for a conversation.
+- Conversations started on a panel are tagged with that panel, and each
+  panel lists only its own. Chat IDs are your user keys.
+- No Chat API plan is needed, and nothing falls back to Hibira's storage.
+  Online dots are not shown in this mode. See
+  [hibira-io/laravel](https://github.com/hibira-io/laravel#chat-in-your-own-database-customer-managed)
+  for the outbox, routes and settings.
+
 ## Waiting rooms
 
 `->waitingRooms()` adds a **Waiting rooms** page for the
@@ -916,7 +940,7 @@ Filament 3/4/5 插件，把面板的 Laravel Echo 接到 Hibira。`composer requ
 模擬登入審批（`->impersonationApprovals()`，stechstudio/filament-impersonate 模擬登入前要先經過 Hibira Approvals 核准，被模擬的使用者事後會收到通知）、
 即時 Kanban 看板（`->liveKanban()`，Flowforge、mokhosh/filament-kanban 與 asign Kanban 的看板不用改程式就能多人協作：別人移動卡片你的看板馬上更新、
 有人正在拖的卡片會標出是誰而且別人拖不動、移動後顯示是誰移的）、全站在線名單（`->onlineUsers()`，`history: true` 另有在線人數趨勢圖：右上角顯示幾人在線與各自所在頁面，另有儀表板小工具、使用者表格的即時在線欄位與「現在在線上」篩選，
-可用 `member_removed` webhook 記錄最後上線時間）、即時記錄（查看頁自動更新，編輯頁提示誰改了並可載入對方的修改）、匯入匯出進度與團隊聊天。
+可用 `member_removed` webhook 記錄最後上線時間）、即時記錄（查看頁自動更新，編輯頁提示誰改了並可載入對方的修改）、匯入匯出進度與團隊聊天。團隊聊天也能設 `HIBIRA_CHAT_DRIVER=local`（hibira-io/laravel 0.9），把對話存在你自己的資料庫，Hibira 只送提示，不經過 Chat API。
 `->waitingRooms()` 加上「等候室」頁面：即時看排隊人數與放行進度，可暫停、開放、立即放行、對排隊的人發布公告，
 售完時關閉等候室（需要 hibira-io/laravel 0.4 以上）。
 `->secretary()` 加上 Hibira Secretary 助理：替登入的使用者操作面板，在使用者自己的瀏覽器裡、以使用者的權限執行，
