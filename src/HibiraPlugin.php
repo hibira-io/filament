@@ -772,6 +772,8 @@ class HibiraPlugin implements Plugin
                     'me' => $chat->userId($user),
                     'url' => ChatPage::getUrl(panel: $panel->getId()),
                     'unreadUrl' => route("filament.{$panel->getId()}.hibira.chat-unread", absolute: false),
+                    // Local driver: hints on the user's own private channel, no sign-in.
+                    'userChannel' => $chat->userChannel($user),
                 ])->render();
             });
         }

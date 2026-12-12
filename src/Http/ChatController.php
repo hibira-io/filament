@@ -20,6 +20,8 @@ class ChatController
         $chat = Chat::forPanel(Filament::getCurrentPanel());
 
         abort_unless($user && $chat->canChat($user), 403);
+        // The local driver needs no Hibira user sign-in.
+        abort_if($chat->local() !== null, 404);
 
         try {
             $watchlist = $chat->watchlist($user);

@@ -15,6 +15,11 @@ use Illuminate\Support\Str;
  * Each panel user signs in to Hibira as "<panel>.<user key>", so users of
  * two panels (or of the rest of the app) never share a chat identity, and
  * conversation IDs start with the panel ID too.
+ *
+ * With HIBIRA_CHAT_DRIVER=local (hibira-io/laravel 0.9+) conversations live
+ * in the app's own database instead (LocalChat): chat IDs are the user keys
+ * that LocalChat uses, conversation IDs are ULIDs tagged with the panel in
+ * their metadata, and Hibira only carries hints.
  */
 class Chat
 {
@@ -33,14 +38,51 @@ class Chat
         return $this->api;
     }
 
+    /** The customer-managed chat service, when the app runs HIBIRA_CHAT_DRIVER=local. */
+    public function local(): ?object
+    {
+        $class = 'Hibira\\Laravel\\Chat\\Local\\LocalChat';
+        $provider = 'Hibira\\Laravel\\HibiraServiceProvider';
+
+        if (! class_exists($class) || ! method_exists($provider, 'localChatEnabled') || ! $provider::localChatEnabled(app())) {
+            return null;
+        }
+
+        return app($class);
+    }
+
+    /** LocalChat's view of a panel user (local driver only). */
+    public function actor(Authenticatable $user): object
+    {
+        return $this->local()->actor($user);
+    }
+
     public function userId(Authenticatable $user): string
     {
+        if ($local = $this->local()) {
+            return $local->actor($user)->id;
+        }
+
         return $this->panel->getId().'.'.$user->getAuthIdentifier();
+    }
+
+    /** The private channel that carries a user's conversation hints (local driver). */
+    public function userChannel(Authenticatable $user): ?string
+    {
+        $local = $this->local();
+
+        return $local ? $local->userChannel($local->actor($user)->id) : null;
     }
 
     /** The panel user behind a chat user ID, if they may still use the panel. */
     public function user(string $chatUserId): ?Authenticatable
     {
+        if ($this->local()) {
+            $user = $this->provider()->retrieveById($chatUserId);
+
+            return $user && $this->canChat($user) ? $user : null;
+        }
+
         $prefix = $this->panel->getId().'.';
 
         if (! str_starts_with($chatUserId, $prefix)) {
@@ -64,6 +106,11 @@ class Chat
 
     public function owns(string $conversationId): bool
     {
+        if ($this->local()) {
+            // ULIDs; LocalChat itself refuses anyone who isn't a member.
+            return $conversationId !== '';
+        }
+
         return str_starts_with($conversationId, $this->panel->getId().'.');
     }
 
@@ -88,6 +135,20 @@ class Chat
      */
     public function conversations(Authenticatable $user): array
     {
+        if ($local = $this->local()) {
+            $actor = $local->actor($user);
+
+            return collect($local->conversations($actor, null, 100)['conversations'])
+                ->filter(fn (array $conversation): bool => $this->inPanel($conversation))
+                ->map(fn (array $conversation): array => $this->presentLocal(
+                    $conversation,
+                    $local->members($actor, $conversation['id']),
+                    $actor->id,
+                ))
+                ->values()
+                ->all();
+        }
+
         $me = $this->userId($user);
 
         return collect($this->api->conversationsOf($me)['conversations'])
@@ -125,6 +186,45 @@ class Chat
         ];
     }
 
+    /** Whether a local conversation belongs to this panel (untagged ones show everywhere). */
+    public function inPanel(array $conversation): bool
+    {
+        $panel = $conversation['metadata']['panel'] ?? null;
+
+        return $panel === null || $panel === $this->panel->getId();
+    }
+
+    /**
+     * The chat page's fields for a conversation from LocalChat.
+     *
+     * @param  array<string, mixed>  $conversation
+     * @param  list<array<string, mixed>>  $members
+     * @return array<string, mixed>
+     */
+    public function presentLocal(array $conversation, array $members, string $me): array
+    {
+        $names = [];
+        foreach ($members as $member) {
+            $names[(string) $member['user_id']] = (string) ($member['name'] ?? $member['user_id']);
+        }
+        $ids = array_keys($names);
+        $others = array_values(array_diff($ids, [$me]));
+        $direct = ($conversation['type'] ?? null) === 'direct';
+
+        return [
+            'id' => $conversation['id'],
+            'title' => $direct
+                ? ($names[$others[0] ?? ''] ?? '')
+                : (($conversation['title'] ?? '') ?: implode(', ', array_map(fn ($id) => $names[$id] ?? $id, $others))),
+            'direct' => $direct,
+            'members' => array_map('strval', $ids),
+            'names' => $names,
+            'last_seq' => (int) ($conversation['last_seq'] ?? 0),
+            'unread' => (int) ($conversation['unread'] ?? 0),
+            'updated_at' => $conversation['last_message_at'] ?? null,
+        ];
+    }
+
     /**
      * Whom a user's sign-in watches for online and offline: the people they
      * share conversations with, up to Hibira's limit of 100.
@@ -133,6 +233,10 @@ class Chat
      */
     public function watchlist(Authenticatable $user): array
     {
+        if ($this->local()) {
+            return [];
+        }
+
         $me = $this->userId($user);
 
         return collect($this->api->conversationsOf($me)['conversations'])

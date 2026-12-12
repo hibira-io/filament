@@ -56,6 +56,8 @@
 
                 window.addEventListener('hibira-chat:message', ({ detail }) => this.received(detail))
                 window.addEventListener('hibira-chat:conversation', () => this.reload())
+                // Local driver: a {conversation_id} hint; load what is new.
+                window.addEventListener('hibira-chat:sync', ({ detail }) => this.sync(detail.conversation_id))
                 window.addEventListener('hibira-chat:left', ({ detail }) => {
                     this.conversations = this.conversations.filter((c) => c.id !== detail.conversation_id)
                     if (this.active?.id === detail.conversation_id) this.close()
@@ -113,6 +115,13 @@
                 } else if (message.sender !== this.me) {
                     conversation.unread++
                 }
+            },
+            async sync(id) {
+                if (this.active?.id !== id) return this.reload()
+                const last = this.messages.length ? this.messages[this.messages.length - 1].seq : 0
+                const fresh = await this.$wire.newMessages(id, last)
+                fresh.forEach((message) => this.received({ conversation_id: id, message }))
+                if (! fresh.length) this.reload()
             },
             add(message) {
                 if (this.messages.some((m) => m.seq === message.seq)) return

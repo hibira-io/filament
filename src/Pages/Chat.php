@@ -9,6 +9,7 @@ use Hibira\Filament\Chat\Chat as PanelChat;
 use Hibira\Filament\Chat\ChatApiException;
 use Hibira\Filament\HibiraPlugin;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Renderless;
 
 /**
@@ -70,6 +71,7 @@ class Chat extends Page
             'me' => $chat->userId($this->me()),
             'conversations' => $conversations,
             'error' => $error,
+            'local' => $chat->local() !== null,
         ];
     }
 
@@ -89,6 +91,26 @@ class Chat extends Page
     public function openConversation(string $id): ?array
     {
         $chat = $this->chat();
+
+        if ($local = $chat->local()) {
+            return $this->localCall(function () use ($chat, $local, $id) {
+                $actor = $local->actor($this->me());
+                $conversation = $local->show($actor, $id);
+                if (! $chat->inPanel($conversation)) {
+                    return null;
+                }
+                $messages = $local->history($actor, $id, $conversation['last_seq'] + 1, 50)['messages'];
+                if ($conversation['last_seq'] > 0) {
+                    $local->read($actor, $id, $conversation['last_seq']);
+                }
+
+                return [
+                    'conversation' => $chat->presentLocal($conversation, $conversation['members'] ?? [], $actor->id),
+                    'messages' => $messages,
+                ];
+            });
+        }
+
         $me = $chat->userId($this->me());
         $conversation = $this->memberConversation($id);
 
@@ -112,6 +134,10 @@ class Chat extends Page
     #[Renderless]
     public function loadEarlier(string $id, int $beforeSeq): array
     {
+        if ($local = $this->chat()->local()) {
+            return $this->localCall(fn () => $local->history($local->actor($this->me()), $id, max(1, $beforeSeq), 50)['messages']) ?? [];
+        }
+
         if ($this->memberConversation($id) === null || $beforeSeq <= 1) {
             return [];
         }
@@ -121,12 +147,47 @@ class Chat extends Page
         return $this->chat()->api()->messages($id, after: $after, limit: $beforeSeq - 1 - $after)['messages'];
     }
 
+    /**
+     * Messages after $afterSeq, for the local driver's hints (Hibira sends
+     * only {id, rev}; the page loads what is new from here).
+     *
+     * @return list<array<string, mixed>>
+     */
+    #[Renderless]
+    public function newMessages(string $id, int $afterSeq): array
+    {
+        $local = $this->chat()->local();
+
+        if ($local === null) {
+            return [];
+        }
+
+        return $this->localCall(fn () => $local->sync($local->actor($this->me()), $id, max(0, $afterSeq), 0, 100)['messages']) ?? [];
+    }
+
     /** @return array<string, mixed>|null */
     #[Renderless]
     public function sendMessage(string $id, string $text): ?array
     {
         $text = trim($text);
         $chat = $this->chat();
+
+        if (($local = $chat->local()) && $text !== '') {
+            $actor = $local->actor($this->me());
+            $key = 'hibira-chat-send:'.$actor->id;
+            if (RateLimiter::tooManyAttempts($key, (int) config('hibira.chat.local.rate_limits.send', 30))) {
+                Notification::make()->title(__('hibira-filament::chat.not_sent'))->danger()->send();
+
+                return null;
+            }
+            RateLimiter::hit($key, 60);
+            $message = $this->localCall(fn () => $local->send($actor, $id, mb_substr($text, 0, 4000))[0]);
+            if ($message === null) {
+                Notification::make()->title(__('hibira-filament::chat.not_sent'))->danger()->send();
+            }
+
+            return $message;
+        }
 
         if ($text === '' || ! $chat->owns($id)) {
             return null;
@@ -145,6 +206,12 @@ class Chat extends Page
     public function markRead(string $id, int $seq): void
     {
         $chat = $this->chat();
+
+        if (($local = $chat->local()) && $seq > 0) {
+            $this->localCall(fn () => $local->read($local->actor($this->me()), $id, $seq));
+
+            return;
+        }
 
         if ($chat->owns($id) && $seq > 0) {
             try {
@@ -187,6 +254,20 @@ class Chat extends Page
             return null;
         }
 
+        if ($local = $chat->local()) {
+            return $this->localCall(function () use ($chat, $local, $me, $people, $name) {
+                $actor = $local->actor($me);
+                $direct = $people->count() === 1;
+                [$conversation] = $local->create($actor, $direct ? 'direct' : 'group', $people->keys()->all(), [
+                    'title' => $direct ? null : mb_substr(trim((string) $name), 0, 100),
+                    'metadata' => ['panel' => Filament::getCurrentPanel()->getId()],
+                ]);
+                $json = $local->show($actor, $conversation['id']);
+
+                return $chat->presentLocal($json, $json['members'] ?? [], $actor->id);
+            });
+        }
+
         $names = $people->map(fn (Authenticatable $user) => mb_substr($chat->name($user), 0, 30))
             ->put($meId, mb_substr($chat->name($me), 0, 30))
             ->all();
@@ -225,6 +306,23 @@ class Chat extends Page
         }
 
         return $conversation;
+    }
+
+    /**
+     * Runs a LocalChat call; a chat error (not a member, gone, refused)
+     * becomes null, like a missing conversation on the Chat API.
+     */
+    protected function localCall(callable $call): mixed
+    {
+        try {
+            return $call();
+        } catch (\RuntimeException $e) {
+            if (method_exists($e, 'status') && $e->status() < 500) {
+                return null;
+            }
+
+            throw $e;
+        }
     }
 
     protected function chat(): PanelChat
